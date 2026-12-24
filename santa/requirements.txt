@@ -1,0 +1,6 @@
+numpy>=2
+numba>=0.60
+eccodes>=2.40
+geonamescache>=3.0
+pyreadr>=0.5
+pandas>=2

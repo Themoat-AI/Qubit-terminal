@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Santa tracker</title>
+<meta name="claude:search" content="A live Santa tracker for Christmas Eve. A cranberry-red globe shows the sleigh, its trail, tonight's cloud and night side, with a town search for arrival times, a time slider and a close-up of the tracking filter. Below are children visited hour by hour and how the route and tracking work. Also: Father Christmas map, sleigh radar, NORAD-style tracker.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Grenze+Gotisch:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#7d1128;--deep:#570819;--sea:#66091e;--rose:#e9a3ae;--snow:#fff6f0;--ice:#bdeaf6;--ink:#2b050d}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--snow);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.02;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.6vw,52px);overflow-wrap:anywhere}
+h2{font-size:clamp(32px,4.4vw,44px)}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0;max-width:66ch}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,4vw)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 32px;padding-block:24px 28px;align-items:center}
+.now{display:grid;gap:18px}
+.now>div:first-child{min-height:9.2em}
+#sub{margin-top:10px;font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px}
+.figs b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
+.figs span,.note{font-size:14px;color:#f7ccd2}
+.globe{position:relative;aspect-ratio:1;max-height:74vh;width:100%}
+canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+.town{background:var(--snow);color:var(--ink);border-radius:6px;padding:16px;position:relative}
+.town label{font-weight:700;display:block}
+input[type=text]{width:100%;height:46px;font:16px Figtree,system-ui,sans-serif;border:2px solid var(--bg);border-radius:4px;background:#fff;color:var(--ink);padding:0 12px;margin-top:6px}
+#eta{margin-top:10px;min-height:3.1em}
+#eta strong{font-size:22px;display:block;line-height:1.25}
+#list{position:absolute;z-index:3;left:16px;right:16px;margin:2px 0 0;padding:0;list-style:none;background:#fff;border:2px solid var(--bg);border-radius:4px;max-height:270px;overflow:auto}
+#list li{padding:10px 12px;cursor:pointer}
+#list li[aria-selected=true],#list li:hover{background:#fbdfe2}
+.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.bar input{flex:1 1 260px;height:44px;accent-color:var(--ice);margin:0}
+#clock{flex:0 0 auto;font-weight:600;font-variant-numeric:tabular-nums}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px solid var(--rose);background:none;color:var(--snow);cursor:pointer}
+button:hover{background:var(--deep)}
+button[aria-pressed=true]{background:var(--snow);border-color:var(--snow);color:var(--ink)}
+:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.band{padding-block:clamp(32px,5vw,60px)}
+.deep{background:var(--deep)}
+.hours{display:flex;align-items:flex-end;gap:2px;height:210px;margin-top:22px}
+.hours i{flex:1;height:100%;display:flex;align-items:flex-end;position:relative}
+.hours i::before{content:"";width:100%;height:var(--h);background:#a8475a;border-radius:4px 4px 0 0}
+.hours .past::before{background:var(--snow)}
+.hours .cur::before{background:var(--ice)}
+.hours i:hover::before{outline:2px solid var(--ice)}
+.ticks{display:flex;justify-content:space-between;font-size:14px;border-top:1px solid var(--rose);padding-top:6px;color:#f7ccd2}
+#tip{min-height:1.6em;margin-top:10px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:26px}
+.rows{display:grid;gap:12px;margin:16px 0 0}
+.rows div{display:grid;grid-template-columns:1fr auto;font-size:15px;gap:0 8px}
+.rows u{grid-column:1/-1;height:12px;border-radius:0 4px 4px 0;background:var(--rose);width:var(--w)}
+.rows .win u{background:var(--ice)}
+footer{padding-block:26px 40px;background:var(--deep)}
+footer p{max-width:90ch;font-size:15px;color:#f7ccd2}
+@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}.globe{order:-1;max-height:none}.now>div:first-child{min-height:0}.hours{gap:1px}}
+@media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<div class="wrap hero">
+  <section class="now">
+    <div><h1 id="where">Finding the sleigh</h1><p id="sub">Loading tonight's route.</p></div>
+    <div class="figs">
+      <div><b id="kids">0</b><span>children visited</span></div>
+      <div><b id="err">&nbsp;</b><span>tracking accuracy</span></div>
+    </div>
+    <div class="town">
+      <label for="town">When does Santa reach you?</label>
+      <input type="text" id="town" placeholder="Type your town" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="list">
+      <ul id="list" role="listbox" hidden></ul>
+      <p id="eta">Loading 147,000 towns.</p>
+    </div>
+  </section>
+  <div class="globe"><canvas id="globe" role="img" aria-label="Globe showing the sleigh, its trail and tonight's cloud"></canvas></div>
+  <div class="bar">
+    <button id="live" aria-pressed="true">Live</button>
+    <button id="fast" aria-pressed="false">Fast forward</button>
+    <button id="zoom" aria-pressed="false">Close-up</button>
+    <input type="range" id="time" aria-label="Time of night" step="30">
+    <span id="clock"></span>
+  </div>
+  <p class="note" id="ping" style="grid-column:1/-1;max-width:none">&nbsp;</p>
+</div>
+
+<section class="deep band"><div class="wrap">
+  <h2 id="peak">The night, hour by hour</h2>
+  <p style="margin-top:10px">Children visited in each hour, shown in your own clock. Bars turn white as the hours are finished.</p>
+  <div class="hours" id="hours"></div>
+  <div class="ticks" id="ticks"></div>
+  <p id="tip">Point at or tap a bar for the count.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How the tracker works</h2>
+  <div class="how">
+    <div><h3>Choosing the route</h3>
+      <p>Every town of 1,000 people or more is on the list, and no stop may be made outside 9 pm to 5 am local time. The planner tries millions of reorderings to find a route the sleigh can finish at the lowest speed.</p>
+      <div class="rows" id="speeds"></div></div>
+    <div><h3>Finding the sleigh</h3>
+      <p>Infrared picks up Rudolph's nose but not through cloud. Radar is sharper but only works in the air near big cities. A particle filter weighs 1,200 guesses against each sighting. It isn't told the route.</p>
+      <div class="rows" id="errors"></div></div>
+    <div><h3>Reading the sky</h3>
+      <p id="skytext"></p></div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap"><p id="foot"></p></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="tracker.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
