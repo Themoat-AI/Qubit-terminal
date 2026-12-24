@@ -63,3 +63,37 @@ the time while saying it is 76% sure.
 ```bash
 cd santa && python -m pytest test_santa.py
 ```
+
+## Santa cams
+
+`cctv.py` looks for Santa on about 820 live London street cameras, published as open
+data by Transport for London. No private cameras are used and nobody is identified.
+
+```bash
+cd santa && python cctv.py --watch 10
+```
+
+That scans every ten minutes and updates the page if you have it open locally. The
+first run downloads a 755 MB model. A scan takes several minutes on four cores. To
+try your own doorbell clips or photos, use `python cctv.py --folder path/to/clips`.
+
+1. Take six frames from each clip. Crop the two patches with the most movement and red.
+2. `eyes.py` runs Google's SigLIP B/16 image-text model in plain NumPy and compares
+   each picture with "santa claus" and with what a street camera usually shows.
+3. Each camera is compared with its own earlier scores. A lit shop front that looks
+   a bit like Santa looks that way every time, so only a sudden jump counts.
+4. A jump gets a second, tighter look. Buses, vans and glare mostly fail it.
+
+It takes three scans before a camera can report a sighting. The model can't tell
+Santa from a person in a good costume.
+
+| Check | Result |
+|---|---|
+| Open Images photos labelled as Santa, recognised | 73% of 70 |
+| Santa photos shrunk and planted in real camera frames, found after both looks | 60% of 50 |
+| Photos of ordinary people mistaken for him | 0 of 200 |
+| Lookalikes (garden gnomes, Saint Nicholas) mistaken for him | 14% of 42 |
+
+The planted Santas are pasted-in photos, so a real figure in motion may be harder.
+On live scans of about 829 cameras, one look alone gave six false alarms and the final
+settings gave none (one scan each). Expect an occasional red bus: check the frame.

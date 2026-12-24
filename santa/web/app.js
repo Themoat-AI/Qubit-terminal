@@ -37,27 +37,35 @@ const where = () => !flying() || !est ? route.pole : prev ? slerp(prev.p, est.p,
 
 // ---------- words ----------
 function words() {
-  const { leave, home } = route.meta, st = route.at(t);
-  $('kids').textContent = num(st.kids);
-  $('clock').textContent = when(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const { leave, home } = route.meta, st = route.at(t), say = (id, x) => { if ($(id).textContent !== x) $(id).textContent = x; };
+  say('kids', num(st.kids));
+  say('clock', when(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }));
   if (document.activeElement !== $('time') || mode !== 'hold') $('time').value = t;
+  const done = route.stops[st.mode === 'roof' || st.mode === 'wait' ? st.i - 1 : st.i];
+  say('last', flying() && done ? `${done.name}, ${country(done.cc)}` : 'North Pole');
+  say('flown', `${num(flown(st))} km`);
+  say('away', mine ? `${num(km(where(), mine.p))} km` : 'Add your town');
   if (!flying()) {
-    $('where').textContent = t >= home ? 'Santa is home at the North Pole' : 'Santa is loading the sleigh';
-    $('sub').textContent = t >= home ? 'Every stop was made before dawn. Drag the slider to watch the night again.'
-      : `He leaves the North Pole in ${gap(leave - nowT())}. Drag the slider to preview the night.`;
-    $('err').textContent = 'Parked'; $('ping').textContent = '\u00a0';
+    say('state', t >= home ? 'Every stop made before dawn' : `Leaving in ${gap(leave - nowT())}`);
+    say('where', t >= home ? 'Home at the North Pole' : 'Loading the sleigh');
+    say('next', t >= home ? 'Bed' : route.stops[0].name); say('err', 'Parked'); say('ping', 'Drag the slider to watch the night.');
   } else if (est) {
     const s = route.stops[filter.nearest(est.p)], away = km(s.p, est.p);
-    $('where').textContent = `Santa is ${away > 400 ? 'heading past' : est.roof > .5 ? 'in' : 'over'} ${s.name}, ${country(s.cc)}`;
+    say('state', est.roof > .5 ? 'Santa is delivering in' : away > 400 ? 'Santa is heading past' : 'Santa is flying over');
+    say('where', `${s.name}, ${country(s.cc)}`);
     const to = route.stops[est.to];
-    $('sub').textContent = est.roof > .5 ? 'On the rooftops now.'
-      : `Flying at ${num(route.meta.speed_kmh)} km/h.` + (to && est.pTo > .3 ? ` Probably heading for ${to.name} (${Math.round(est.pTo * 100)}%).` : '');
-    $('err').textContent = `within ${num(Math.max(5, est.r90))} km`;
+    say('next', est.roof <= .5 && to && est.pTo > .3 ? `${to.name} (${Math.round(est.pTo * 100)}% sure)` : 'Working it out');
+    say('err', `within ${num(Math.max(5, est.r90))} km`);
     const p = pings.at(-1);
-    $('ping').textContent = p ? `Last sighting: ${p.kind === 'ir' ? 'infrared, Rudolph\u2019s nose' : 'radar'}. Cloud over ${s.name}: ${s.cloud}%.`
-      : `No sightings for 40 seconds. Cloud over ${s.name}: ${s.cloud}%.`;
+    say('ping', (p ? `Last sighting: ${p.kind === 'ir' ? 'infrared, Rudolph\u2019s nose' : 'radar'}.` : 'No sightings for 40 seconds.')
+      + ` Cloud over ${s.name}: ${s.cloud}%. Sleigh speed: ${num(route.meta.speed_kmh)} km/h.`);
   }
   town(); hoursNow();
+}
+function flown(st) {
+  if (t <= route.meta.leave) return 0;
+  const c = st.i < 0 ? 0 : route.km[st.i], a = st.i < 0 ? route.pole : route.stops[st.i].p;
+  return c + km(a, st.p);
 }
 
 // ---------- globe ----------
@@ -94,7 +102,7 @@ function cloudLayer(rad, cx, cy, cw, ch) {
     const r0 = Math.floor(r), c0 = Math.floor(c) % cols, c1 = (c0 + 1) % cols, a = r - r0, b = c - Math.floor(c);
     const v = o => (1 - a) * ((1 - b) * d[o + r0 * cols + c0] + b * d[o + r0 * cols + c1]) + a * ((1 - b) * d[o + (r0 + 1) * cols + c0] + b * d[o + (r0 + 1) * cols + c1]);
     const cl = (1 - w) * v(k * n) + w * v((k + 1) * n), o = 4 * (y * W + x);
-    im.data[o] = 255; im.data[o + 1] = 232; im.data[o + 2] = 232; im.data[o + 3] = Math.max(0, cl - 45) * 1.5;
+    im.data[o] = 255; im.data[o + 1] = 255; im.data[o + 2] = 255; im.data[o + 3] = Math.max(0, cl - 40) * 2.1;
   }
   pg.putImageData(im, 0, 0);
   g.drawImage(puff, 0, 0, cw, ch);
@@ -116,21 +124,21 @@ function draw() {
   g.save();
   g.beginPath(); g.arc(W / 2, H / 2, full, 0, 7); g.clip();      // the close-up stays in the round window
   const sea = g.createRadialGradient(W * .38, H * .3, 0, W / 2, H / 2, full);
-  sea.addColorStop(0, '#8f1a35'); sea.addColorStop(1, '#4d0616');
+  sea.addColorStop(0, '#3f9be6'); sea.addColorStop(1, '#0f4596');
   g.fillStyle = sea; g.fillRect(0, 0, W, H);
-  g.beginPath(); path(land.shape); g.fillStyle = '#b8415a'; g.fill();
-  g.beginPath(); path(land.borders); g.strokeStyle = '#8f2a42'; g.lineWidth = .7; g.stroke();
+  g.beginPath(); path(land.shape); g.fillStyle = '#58b96b'; g.fill();
+  g.beginPath(); path(land.borders); g.strokeStyle = '#3b9350'; g.lineWidth = .7; g.stroke();
   cloudLayer(rad, W / 2, H / 2, W, H);
   // night side, from the real position of the sun
   const day = (Date.UTC(route.meta.year, 11, 24) - Date.UTC(route.meta.year, 0, 0)) / 864e5 + t / 86400;
   const dec = -23.44 * Math.cos(2 * Math.PI * (day + 10) / 365.24);
   g.beginPath(); path(d3.geoCircle().center([-(t / 3600 - 12) * 15 + 180, -dec]).radius(90)());
-  g.fillStyle = 'rgba(38,2,14,.42)'; g.fill();
+  g.fillStyle = 'rgba(6,14,58,.5)'; g.fill();
 
   const mid = vec(-view[1], -view[0]), at = route.index(t), z = 1 + close * 2.2;
   const seen = p => p[0] * mid[0] + p[1] * mid[1] + p[2] * mid[2] > .02;
   for (const done of [false, true]) {
-    g.fillStyle = done ? '#fff6f0' : 'rgba(250,176,186,.55)'; g.beginPath();
+    g.fillStyle = done ? '#ffffff' : 'rgba(255,214,92,.85)'; g.beginPath();
     route.stops.forEach((s, i) => {
       if ((i <= at) !== done || !seen(s.p)) return;
       const [x, y] = proj([s.lon, s.lat]), r = (done ? .75 : .6) * z * (1 + Math.min(1.6, Math.sqrt(s.kids / 3e6)));
@@ -140,33 +148,38 @@ function draw() {
   }
   if (flying()) {
     const tail = route.stops.slice(Math.max(0, at - 40), at + 1);
-    g.lineWidth = 1.6 + close; g.strokeStyle = '#bdeaf6'; g.lineJoin = 'round';
+    g.lineWidth = 1.6 + close; g.strokeStyle = '#ff4a4f'; g.lineJoin = 'round';
     for (let i = 1; i <= tail.length; i++) {
       const a = tail[i - 1], b = i < tail.length ? [tail[i].lon, tail[i].lat] : [ll[1], ll[0]];
       g.globalAlpha = .1 + .9 * i / tail.length;
       g.beginPath(); path({ type: 'LineString', coordinates: [[a.lon, a.lat], b] }); g.stroke();
     }
     g.globalAlpha = 1;
+    for (const s of tail.slice(-9, -1)) if (seen(s.p)) {        // a present at each of the latest stops
+      const [x, y] = proj([s.lon, s.lat]), q = 4 + close * 5;
+      g.fillStyle = '#d9282f'; g.fillRect(x - q, y - q * 1.6, q * 2, q * 1.6);
+      g.fillStyle = '#ffcf4a'; g.fillRect(x - q * .22, y - q * 1.6, q * .44, q * 1.6); g.fillRect(x - q * .6, y - q * 2, q * 1.2, q * .4);
+    }
     if (close > .5 && est) {
-      g.fillStyle = 'rgba(189,234,246,.4)'; g.beginPath();
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath();
       for (const a of filter.parts || []) { const q = geo(a.p), [x, y] = proj([q[1], q[0]]); g.rect(x - 1, y - 1, 2, 2); }
       g.fill();
       g.beginPath(); path(d3.geoCircle().center([ll[1], ll[0]]).radius(Math.max(5, est.r90) / R * 180 / Math.PI)());
-      g.strokeStyle = '#bdeaf6'; g.lineWidth = 2; g.stroke();
+      g.strokeStyle = '#ffcf4a'; g.lineWidth = 2.5; g.stroke();
       for (const p of pings) {
         if (!seen(p.p)) continue;
         const q = geo(p.p), [x, y] = proj([q[1], q[0]]);
         g.globalAlpha = 1 - (t - p.t) / 40; g.beginPath(); g.strokeStyle = '#fff'; g.arc(x, y, p.kind === 'ir' ? 7 : 3, 0, 7); g.stroke();
       }
-      g.globalAlpha = 1; g.font = '600 14px Figtree,sans-serif'; g.textAlign = 'left';
+      g.globalAlpha = 1; g.font = '600 14px Nunito,sans-serif'; g.textAlign = 'left';
       const boxes = [];
       for (const s of route.stops.filter(s => seen(s.p) && km(s.p, here) < 700).sort((a, b) => b.kids - a.kids).slice(0, 14)) {
         const [x, y] = proj([s.lon, s.lat]), w = g.measureText(s.name).width;
         const hit = boxes.some(b => x < b[0] + b[2] + 8 && x + w + 8 > b[0] && Math.abs(y - b[1]) < 18)
           || (Math.abs(x + w / 2 - W / 2) < 60 + w / 2 && y > H / 2 - 62 && y < H / 2 + 8);
         if (hit || boxes.length > 7) continue;
-        boxes.push([x, y, w]); g.fillStyle = 'rgba(77,6,22,.75)'; g.fillRect(x + 6, y - 9, w + 8, 18);
-        g.fillStyle = '#fff6f0'; g.fillText(s.name, x + 10, y + 5);
+        boxes.push([x, y, w]); g.fillStyle = 'rgba(12,31,87,.8)'; g.fillRect(x + 6, y - 9, w + 8, 18);
+        g.fillStyle = '#ffffff'; g.fillText(s.name, x + 10, y + 5);
       }
     }
   }
@@ -176,13 +189,13 @@ function draw() {
     g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y - 11); g.arc(x, y - 14, 6.7, Math.PI * .85, Math.PI * 2.15); g.closePath(); g.fill(); g.stroke();
   }
   g.restore();
-  g.beginPath(); g.arc(W / 2, H / 2, full, 0, 7); g.strokeStyle = '#e9a3ae'; g.lineWidth = 2; g.stroke();
+  g.beginPath(); g.arc(W / 2, H / 2, full, 0, 7); g.strokeStyle = 'rgba(190,226,255,.9)'; g.lineWidth = 3; g.stroke();
   if (seen(here) && sprite.complete) {
     const [x, y] = proj([ll[1], ll[0]]), w = Math.max(92, W * .19), h = w * 88 / 240, nx = flying() && route.stops[at + 1];
     let flip = false;
     if (nx) { const q = proj([nx.lon, nx.lat]); flip = q[0] < x - 1; }
     g.save(); g.translate(x, y - h * .62); if (flip) g.scale(-1, 1); g.drawImage(sprite, -w / 2, -h / 2, w, h); g.restore();
-    g.fillStyle = '#bdeaf6'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#ff4a4f'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
   }
 }
 
@@ -199,10 +212,12 @@ function town() {
   const local = new Date((base + s.start + s.utc * 3600) * 1000);
   const at = `${clock(local, { timeZone: 'UTC' })} ${local.toLocaleDateString([], { weekday: 'long', timeZone: 'UTC' })}`;
   const head = document.createElement('strong'), rest = document.createElement('span');
-  head.textContent = d > 0 ? `About ${at}` : `Santa came at about ${at}`;
-  rest.textContent = (d > 0 ? `That's ${mine.name} time, ${gap(d)} from now. Be asleep by 9.` : `That's ${mine.name} time, ${gap(d)} ago.`)
-    + (mine.guessed ? ' Guessed from your clock; type your own town above.' : '');
+  head.textContent = `${at}. `;
+  rest.textContent = (d > 0 ? `That's ${mine.name} time. Be asleep by 9.` : `That's ${mine.name} time, ${gap(d)} ago.`)
+    + (mine.guessed ? ' Guessed from your clock; type your own town.' : '');
   $('eta').replaceChildren(head, rest);
+  const q = Math.max(0, Math.floor(d)), two = x => String(x).padStart(2, '0');
+  $('left').textContent = d > 0 ? `${Math.floor(q / 3600)}:${two(Math.floor(q / 60) % 60)}:${two(q % 60)}` : 'He\u2019s been!';
 }
 function shut() { $('list').hidden = true; $('town').setAttribute('aria-expanded', 'false'); $('town').removeAttribute('aria-activedescendant'); }
 function show() {
@@ -262,6 +277,63 @@ function hoursNow() {
   [...$('hours').children].forEach((e, i) => { const c = bins[i].h < h ? 'past' : bins[i].h === h ? 'cur' : ''; if (e.className !== c) e.className = c; });
 }
 
+// ---------- street cameras ----------
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const pct = c => 100 / (1 + Math.exp(-c.margin));      // 50% = the sighting line
+const like = c => `${Math.round(pct(c))} of the 50 points needed`;
+let feed = null;
+async function cams() {
+  try { feed = await json('cameras.json?' + Math.floor(Date.now() / 6e4)); }
+  catch { if (!feed) $('camnote').textContent = 'No camera scan yet. Run cctv.py to make one.'; return; }
+  const all = feed.cameras, hits = all.filter(c => c.hit), top = all[0], at = new Date(feed.scanned);
+  const near = route.stops.reduce((a, s, i) => { const d = km(s.p, vec(51.51, -.13)); return d < a[0] ? [d, s] : a; }, [1e9])[1];
+  const due = clock(new Date((base + near.start) * 1000), { timeZone: 'Europe/London' }), off = Math.abs(at / 1000 - base - near.start) / 60;
+  $('verdict').textContent = !hits.length ? `No Santa on ${num(all.length)} London cameras yet`
+    : `${hits.length === 1 ? 'One camera' : num(hits.length) + ' cameras'} saw something. Is it him?`;
+  $('camnote').textContent = `Real street cameras, last checked ${at.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. `
+    + (!hits.length ? `The route puts Santa over London at ${due} London time. Below are the frames that look most like him so far.`
+      : `Outlined in red. ` + (off < 20 ? `The route has Santa over London right about then, so look closely.` : `Probably not: he isn't due over London until ${due} London time, and red buses often fool the computer.`));
+  $('peek').src = top.img; $('peekname').textContent = hits.length ? 'Is this him?' : 'No camera sighting yet';
+  $('peektext').textContent = hits.length ? `${top.name} passed both looks.` : `Closest: ${top.name}, ${like(top)}.`;
+  $('wall').replaceChildren(...all.filter(c => c.img).slice(0, 6).map(c => {
+    const f = el('figure', c.hit ? 'hit' : ''), d = el('div'), im = el('img'), cap = el('figcaption');
+    im.src = c.img; im.alt = `Street camera at ${c.name}`; im.loading = 'lazy'; d.append(im);
+    const [x, y, s] = c.box.map(Number);
+    if (s) { const b = el('i'); Object.assign(b.style, { left: x / 3.52 + '%', top: y / 2.88 + '%', width: s / 3.52 + '%', height: s / 2.88 + '%' }); d.append(b); }
+    cap.append(el('b', '', c.name), `${c.hit ? 'Passed both looks. Is it him?' : `${like(c)}. Looks like ${c.other}.`}`); f.append(d, cap); return f;
+  }));
+  city();
+}
+function city() {
+  const W = 500, H = 400, C = feed.cameras, X = d3.extent(C, c => +c.lon), Y = d3.extent(C, c => +c.lat);
+  const k = Math.min((W - 40) / ((X[1] - X[0]) * .622), (H - 40) / (Y[1] - Y[0]));
+  const svg = d3.select('#city').attr('viewBox', `0 0 ${W} ${H}`); svg.selectAll('*').remove();
+  svg.selectAll('circle').data([...C].reverse()).join('circle')
+    .attr('cx', c => W / 2 + (c.lon - (X[0] + X[1]) / 2) * .622 * k).attr('cy', c => H / 2 - (c.lat - (Y[0] + Y[1]) / 2) * k)
+    .attr('r', c => 2.6 + pct(c) / 12).attr('fill', c => c.hit ? '#ff4a4f' : d3.interpolateRgb('#5f8bdc', '#ffcf4a')(Math.min(1, pct(c) / 45)))
+    .attr('stroke', '#142d73').attr('stroke-width', .8)
+    .on('pointerenter click', (e, c) => $('pick').textContent = `${c.name}: ${like(c)}. Looks like ${c.other}.`);
+}
+
+// ---------- scenery ----------
+function scene() {
+  const tree = (x, y, h) => `<path d="M${x} ${y - h}l${h * .3} ${h * .45}h-${h * .12}l${h * .22} ${h * .45}h-${h * .8}l${h * .22}-${h * .45}h-${h * .12}z" fill="#1f7a4d"/><path d="M${x} ${y - h}l${h * .16} ${h * .24}q-${h * .16} ${h * .1}-${h * .32} 0z" fill="#fff"/><path d="M${x - 3} ${y - h * .1}h6v${h * .12}h-6z" fill="#7a4a2c"/>`;
+  const house = (x, y, w, c) => `<path d="M${x} ${y}v-${w * .6}h${w}v${w * .6}z" fill="${c}"/><path d="M${x + w * .68} ${y}v-${w * .6}h${w * .32}v${w * .6}z" fill="#0c1f57" opacity=".16"/><path d="M${x + w * .7} ${y - w * .78}v-${w * .34}h${w * .14}v${w * .4}z" fill="#8d3b35"/>
+    <path d="M${x - w * .1} ${y - w * .55}L${x + w / 2} ${y - w * 1.05}L${x + w * 1.1} ${y - w * .55}q-${w * .1} ${w * .1}-${w * .2} 0t-${w * .2} 0t-${w * .2} 0t-${w * .2} 0t-${w * .2} 0t-${w * .2} 0z" fill="#fff"/>
+    <path d="M${x + w * .14} ${y - w * .42}h${w * .2}v${w * .2}h-${w * .2}zM${x + w * .64} ${y - w * .42}h${w * .2}v${w * .2}h-${w * .2}z" fill="#ffcf4a"/><path d="M${x + w * .4} ${y}v-${w * .32}q${w * .1}-${w * .1} ${w * .2} 0v${w * .32}z" fill="#7a2f2f"/>`;
+  $('village').innerHTML = `<path d="M0 92Q180 30 380 82T760 70T1200 60V170H0z" fill="#a9cdf3"/>${[60, 420, 470, 700, 1010, 1130].map((x, i) => tree(x, 96 + i % 2 * 6, 44 + i % 3 * 9)).join('')}
+    <path d="M0 126Q260 72 520 116T980 104T1200 118V170H0z" fill="#d6e8fb"/>${house(150, 122, 62, '#e8574f')}${house(236, 118, 50, '#f3a63c')}${house(610, 124, 66, '#4a8fd8')}${house(846, 114, 54, '#e8574f')}${house(922, 114, 60, '#53a87a')}
+    ${tree(330, 134, 62)}${tree(560, 136, 54)}${tree(770, 130, 66)}${tree(1070, 134, 70)}${tree(90, 142, 58)}<path d="M0 150Q300 118 640 148T1200 140V171H0z" fill="#f3f9ff"/>`;
+  const c = $('snow'), q = c.getContext('2d'), F = Array.from({ length: 110 }, () => [Math.random(), Math.random(), .6 + Math.random() * 2, Math.random() * 7]);
+  const fall = ms => {
+    const W = c.clientWidth, H = c.clientHeight; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    q.clearRect(0, 0, W, H); q.fillStyle = 'rgba(255,255,255,.75)'; q.beginPath();
+    for (const [x, y, r, p] of F) { const X = x * W + 14 * Math.sin(ms / 2600 + p), Y = (y + ms * r / 9e4) % 1 * H; q.moveTo(X + r, Y); q.arc(X, Y, r, 0, 7); }
+    q.fill(); if (!still) setTimeout(() => requestAnimationFrame(fall), 40);
+  };
+  requestAnimationFrame(fall);
+}
+
 // ---------- controls ----------
 function setMode(m) {
   mode = m; $('live').ariaPressed = m === 'live'; $('fast').ariaPressed = m === 'fast';
@@ -294,11 +366,12 @@ function frame(ms) {
 }
 
 // ---------- start ----------
-Promise.all([json('route.json'), json('countries-110m.json'), json('clouds.json'), json('score.json')]).then(([r, world, c, score]) => {
+Promise.all([json('route.json'), json('countries-110m.json'), json('clouds.json'), json('score.json'), json('eyes_score.json')]).then(([r, world, c, score, eye]) => {
   route = new Route(r); filter = new Filter(route); base = Date.UTC(route.meta.year, 11, 24) / 1000;
   land = { shape: topojson.feature(world, world.objects.land), borders: topojson.mesh(world, world.objects.countries, (a, b) => a !== b) };
   clouds = { ...c, d: Uint8Array.from(atob(c.data), x => x.charCodeAt(0)) };
   const m = route.meta;
+  let far = 0; route.km = route.stops.map((s, i) => far += km(s.p, i ? route.stops[i - 1].p : route.pole));
   $('time').min = m.leave; $('time').max = m.home; t = clamp(nowT());
   const rows = (id, list, unit) => {
     const max = Math.max(...list.map(x => x[1]));
@@ -306,12 +379,14 @@ Promise.all([json('route.json'), json('countries-110m.json'), json('clouds.json'
   };
   rows('speeds', [['Time zone by time zone', m.sweep_kmh], ['Always the quickest next stop', m.nearest_kmh], ['Optimised route', m.speed_kmh]], 'km/h');
   rows('errors', [['Latest sighting alone, typical error', score.raw_median], ['Particle filter, typical error', score.est_median]], 'km');
-  $('skytext').textContent = `Flight times use NOAA's forecast of the wind at about 10 km up, and the clouds on the globe are the same forecast. `
-    + `Over ${num(m.distance_km)} km, winds average a ${Math.abs(m.tailwind_kmh)} km/h ${m.tailwind_kmh < 0 ? 'headwind' : 'tailwind'}. He has to head west with the night, while the jet stream blows east.`;
-  $('foot').textContent = `The sleigh and its sensor readings are simulated. The world it flies through is real: ${num(m.towns)} towns from GeoNames, `
+  $('eyetext').textContent = `A Google image model compares each camera clip with phrases like \u201csanta claus\u201d and \u201ca red London bus\u201d, zooming in on red and moving patches. `
+    + `Each camera learns its own normal score, and a sudden jump gets a second, closer look. It can't tell Santa from someone in a good costume.`;
+  $('eyes').innerHTML = [['Real Santa photos recognised', eye.photo_recall], ['Santas hidden in street scenes, found', eye.planted_recall], ['Ordinary people mistaken for him', eye.people_fooled]]
+    .map(([n, v], i) => `<div class="${i < 2 ? 'win' : ''}"><span>${n}</span><b>${Math.round(v * 100)}%</b><u style="--w:${v * 100}%"></u></div>`).join('');
+  $('foot').textContent = `The sleigh, its infrared and its radar are simulated. The street cameras are real, and so is the world he flies through: ${num(m.towns)} towns from GeoNames, `
     + `${(m.children / 1e9).toFixed(2)} billion children aged 0 to 12 from UN World Population Prospects 2024, and wind and cloud from NOAA GFS runs of ${m.gfs.join(' and ')}. `
     + `Towns are grouped into ${num(route.stops.length)} stops. How long he spends at each is our assumption.`;
-  hours(); words(); requestAnimationFrame(frame);
+  hours(); words(); requestAnimationFrame(frame); scene(); cams(); setInterval(cams, 120000);
   return fetch('towns.csv').then(r => r.text());
 }).then(csv => {
   towns = csv.trim().split('\n').slice(1).map(l => { const [name, cc, lat, lon, stop, state] = l.split(','); return { name, cc, lat: +lat, lon: +lon, stop: +stop, state, key: fold(name) }; });
@@ -322,5 +397,5 @@ Promise.all([json('route.json'), json('countries-110m.json'), json('clouds.json'
   if (document.activeElement === $('town')) $('town').dispatchEvent(new Event('input'));
   else if (old) choose(old); else if (guess) choose(guess, true);
   if (!mine) $('eta').textContent = 'Type a town to see when he arrives.';
-}).catch(e => { $('where').textContent = 'The sleigh is out of range'; $('sub').textContent = `Could not load the tracker (${e.message}). Reload to try again.`; });
+}).catch(e => { $('where').textContent = 'The sleigh is out of range'; $('ping').textContent = `Could not load the tracker (${e.message}). Reload to try again.`; });
 }
