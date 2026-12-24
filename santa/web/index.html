@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Santa tracker</title>
-<meta name="claude:search" content="A live Santa tracker for Christmas Eve. A bright 3D globe over a snowy village shows the sleigh, presents, trail and tonight's cloud, with last seen, next stop, a countdown and a town search. A camera wall shows real London street CCTV checked by an image model for Santa. Below: presents by hour and how it works. Also: Father Christmas map, Santa cam, sleigh radar.">
+<meta name="claude:search" content="A live Santa tracker for Christmas Eve. A bright 3D globe over a snowy village shows the sleigh, presents, trail and tonight's cloud, with a countdown and town search. An air camera shows real infrared and satellite photos of almost anywhere, and a flight report explains each number. A camera wall shows real London street CCTV checked by an image model for Santa. Below: presents by hour and how it works. Also: Father Christmas map, Santa cam, sleigh radar.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -30,18 +30,36 @@ canvas{display:block}#globe{width:100%;height:100%;touch-action:pan-y;cursor:gra
 .red{background:var(--red);color:#fff}
 .red small{display:block;font-size:14px;font-weight:700}
 #where{font:600 27px/1.1 Fredoka,Nunito,sans-serif;overflow-wrap:anywhere;min-height:2.2em;display:flex;align-items:center}
-dl{margin:0;padding:4px 18px 10px}
-dl div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
-dl div:first-child{border:0}
-dt{color:var(--soft);flex:none}dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.card>.facts{padding:4px 18px 10px}
+.facts details{border-top:1px solid var(--line)}.facts details:first-child{border:0}
+summary{display:flex;justify-content:space-between;gap:12px;padding:9px 0;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary span{color:var(--soft);flex:none}summary span::after{content:" +";color:var(--red);font-weight:800}
+details[open] summary span::after{content:" \2212"}
+summary b{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.facts p{font-size:15px;line-height:1.4;padding:0 0 11px}
 .side{display:grid;gap:16px}
 #left{font:600 34px/1.05 Fredoka,Nunito,sans-serif;font-variant-numeric:tabular-nums}
 #eta{font-size:15px;margin-top:4px}
 .town{position:relative;overflow:visible}
 .town label{font-weight:800}
 input[type=text]{width:100%;height:46px;font:700 16px Nunito,system-ui,sans-serif;border:2px solid #9db8e0;border-radius:10px;background:#fff;color:var(--ink);padding:0 12px;margin:6px 0 10px}
-#list{position:absolute;z-index:5;left:12px;right:12px;top:88px;margin:0;padding:0;list-style:none;background:#fff;border:2px solid #9db8e0;border-radius:10px;max-height:260px;overflow:auto}
-#list li{padding:10px 12px;cursor:pointer}#list li[aria-selected=true],#list li:hover{background:#e4effc}
+.list{position:absolute;z-index:5;left:0;right:0;top:100%;margin:0;padding:0;list-style:none;background:#fff;border:2px solid #9db8e0;border-radius:10px;max-height:260px;overflow:auto}
+.list li{padding:10px 12px;cursor:pointer}.list li[aria-selected=true],.list li:hover{background:#e4effc}
+.find{position:relative}.find input{margin:0}.town .find{margin:6px 0 10px}
+.air{background:#081540;color:#fff}.air p{color:#d3e0fa}
+.aim{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 16px}.aim .find{flex:1 1 240px}
+.eyesky{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:start}
+.eyesky canvas{width:100%;border-radius:18px;background:#142d73}
+#ir{aspect-ratio:7/5}#photo{aspect-ratio:1}
+.eyesky p{margin-top:10px;font-size:15px}.eyesky h3+p{margin-top:4px}
+.eyesky h3{margin-bottom:10px}
+.aim label{display:flex;align-items:center;gap:10px;font-weight:700}.aim input[type=range]{width:150px;height:44px;accent-color:var(--gold)}
+.report{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 28px;margin-top:26px}
+.report div{border-top:3px solid #b5cdec;padding-top:10px}
+.report span{font-weight:700;color:var(--soft);font-size:15px}
+.report b{display:block;font:600 27px/1.15 Fredoka,Nunito,sans-serif;color:var(--red);margin:2px 0 6px;overflow-wrap:anywhere}
+.report p{font-size:15px;line-height:1.45}
 .peek{display:block;color:var(--ink);text-decoration:none;position:relative}
 .peek img{display:block;width:100%;aspect-ratio:352/288;object-fit:cover;background:#22355f}
 .peek>div b{display:block}
@@ -86,8 +104,9 @@ figcaption b{display:block;overflow-wrap:anywhere}
 footer{background:var(--night);padding-block:28px 40px}
 footer p{max-width:92ch;font-size:15px;color:#d3e0fa}
 @media(max-width:1080px){.play{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.globe{grid-column:1/-1;grid-row:1;width:min(100%,56vh)}.stage{min-height:0}.peek{display:grid;grid-template-columns:120px 1fr;align-items:center}}
-@media(max-width:900px){.how,.look{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:620px){.play{grid-template-columns:minmax(0,1fr)}.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.hours{gap:1px}.top a{font-size:15px}}
+@media(max-width:1000px){.report{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.eyesky,.how,.look{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.play{grid-template-columns:minmax(0,1fr)}.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.hours{gap:1px}.report{grid-template-columns:minmax(0,1fr)}.top a{font-size:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -95,26 +114,25 @@ footer p{max-width:92ch;font-size:15px;color:#d3e0fa}
 <main>
 <div class="stage" id="map">
   <canvas id="snow" aria-hidden="true"></canvas>
-  <div class="top"><h1>Santa tracker</h1><a href="#map">Map</a><a href="#cams">Santa cams</a><a href="#night">The night</a><a href="#how">How it works</a></div>
+  <div class="top"><h1>Santa tracker</h1><a href="#map">Map</a><a href="#air">Air camera</a><a href="#report">Flight report</a><a href="#cams">Santa cams</a><a href="#night">The night</a><a href="#how">How it works</a></div>
   <div class="play">
     <section class="card">
       <div class="red"><small id="state">Finding the sleigh</small><div id="where">Loading</div></div>
-      <dl>
-        <div><dt>Last stop</dt><dd id="last">&nbsp;</dd></div>
-        <div><dt>Next stop</dt><dd id="next">&nbsp;</dd></div>
-        <div><dt>Presents delivered</dt><dd id="kids">0</dd></div>
-        <div><dt>Distance flown</dt><dd id="flown">0 km</dd></div>
-        <div><dt>Distance from you</dt><dd id="away">&nbsp;</dd></div>
-        <div><dt>Position known to</dt><dd id="err">&nbsp;</dd></div>
-      </dl>
+      <div class="facts">
+        <details><summary><span>Last stop</span><b id="last">&nbsp;</b></summary><p id="last-why"></p></details>
+        <details><summary><span>Next stop</span><b id="next">&nbsp;</b></summary><p id="next-why"></p></details>
+        <details><summary><span>Presents delivered</span><b id="kids">&nbsp;</b></summary><p id="kids-why"></p></details>
+        <details><summary><span>Distance flown</span><b id="flown">&nbsp;</b></summary><p id="flown-why"></p></details>
+        <details><summary><span>Distance from you</span><b id="away">&nbsp;</b></summary><p id="away-why"></p></details>
+        <details><summary><span>Position known to</span><b id="err">&nbsp;</b></summary><p id="err-why"></p></details>
+      </div>
     </section>
     <div class="globe"><canvas id="globe" role="img" aria-label="Globe showing the sleigh, its trail and tonight's cloud"></canvas></div>
     <div class="side">
       <section class="card town"><div>
         <label for="town">Santa reaches you in</label>
         <div id="left">&nbsp;</div>
-        <input type="text" id="town" placeholder="Type your town" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="list" aria-label="Your town">
-        <ul id="list" role="listbox" hidden></ul>
+        <div class="find"><input type="text" id="town" placeholder="Type your town" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="town-list" aria-label="Your town"><ul class="list" id="town-list" role="listbox" hidden></ul></div>
         <p id="eta">Loading 147,000 towns.</p>
       </div></section>
       <a class="card peek" href="#cams"><img id="peek" alt="Street camera frame that looks most like Santa so far"><div><b id="peekname">Santa cams</b><span id="peektext">Checking London's street cameras.</span></div></a>
@@ -130,6 +148,27 @@ footer p{max-width:92ch;font-size:15px;color:#d3e0fa}
   <span id="clock"></span>
   <p id="ping">&nbsp;</p>
 </div></div>
+
+<section class="air band" id="air"><div class="wrap">
+  <h2 id="airtitle">Air camera</h2>
+  <p style="margin-top:10px">See almost anywhere on Earth from above. Follow Santa, search for a town, or tap any spot on the globe.</p>
+  <div class="aim">
+    <button id="follow" aria-pressed="true">Follow Santa</button>
+    <button id="lucky">Surprise me</button>
+    <div class="find"><input type="text" id="aim" placeholder="Look at a town" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="aim-list" aria-label="Town to look at"><ul class="list" id="aim-list" role="listbox" hidden></ul></div>
+    <label for="height">Height <input type="range" id="height" min="700" max="9000" step="100" value="3200"></label>
+  </div>
+  <div class="eyesky">
+    <div><h3>Heat camera, tonight</h3><canvas id="ir" role="img" aria-label="Infrared satellite picture of the area"></canvas><p id="irtext">Loading the latest satellite pass.</p></div>
+    <div><h3>Close-up satellite photo</h3><canvas id="photo" role="img" aria-label="Satellite photo of the town"></canvas><p id="phototext">&nbsp;</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="report"><div class="wrap">
+  <h2 id="reporttitle">Flight report</h2>
+  <p style="margin-top:10px" id="reportnote">&nbsp;</p>
+  <div class="report" id="cards"></div>
+</div></section>
 
 <section class="cams band" id="cams"><div class="wrap">
   <h2 id="verdict">Looking for Santa on London's street cameras</h2>
@@ -164,7 +203,7 @@ footer p{max-width:92ch;font-size:15px;color:#d3e0fa}
   </div>
 </div></section>
 </main>
-<footer><div class="wrap"><p id="foot"></p><p style="margin-top:12px">Camera images: powered by TfL Open Data. Contains OS data © Crown copyright and database rights. Not connected with any official Santa tracking service.</p></div></footer>
+<footer><div class="wrap"><p id="foot"></p><p style="margin-top:12px">Satellite photos: contains modified Copernicus Sentinel data. Heat pictures: NOAA GMGSI. Street cameras: powered by TfL Open Data. Contains OS data © Crown copyright and database rights. Not connected with any official Santa tracking service.</p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>

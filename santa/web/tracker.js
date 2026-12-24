@@ -193,7 +193,8 @@
       for (const [x, w] of d) { c += w; r90 = x; if (c >= 0.9) break; }
       const top = M => [...M].reduce((a, b) => b[1] > a[1] ? b : a, [-1, 0]);
       const [to, pw] = top(next);
-      return { t, p, r90, roof, at: top(roofs)[0], to, pTo: roof < 1 ? pw / (1 - roof) : 0, z };
+      const cands = [...next].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i, w]) => [i, w / (1 - roof || 1)]);
+      return { t, p, r90, roof, cands, at: top(roofs)[0], to, pTo: roof < 1 ? pw / (1 - roof) : 0, z };
     }
     warm(k, ticks = 90) {                                    // catch up after opening the page or a jump in time
       this.parts = null;

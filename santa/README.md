@@ -97,3 +97,28 @@ Santa from a person in a good costume.
 The planted Santas are pasted-in photos, so a real figure in motion may be harder.
 On live scans of about 829 cameras, one look alone gave six false alarms and the final
 settings gave none (one scan each). Expect an occasional red bus: check the frame.
+
+## Air camera and flight report
+
+The air camera shows two real pictures of wherever it points. It follows Santa, or
+looks at any town you search for or any spot you tap on the globe.
+
+| View | Source | Coverage |
+|---|---|---|
+| Heat camera | NOAA GMGSI, a mosaic of weather satellites, one picture an hour | Everywhere between 72.7 degrees north and south |
+| Close-up photo | Copernicus Sentinel-2, 10 km across, clearest recent pass | 3,632 of the 3,803 stops |
+
+```bash
+python air.py infrared   # run again each hour of the night for newer heat pictures
+```
+
+```bash
+python air.py photos && python air.py weather   # after planning a new route
+```
+
+The heat pictures are close to live; the close-ups are daytime photos from earlier
+in the year. Neither can show a sleigh, so the page draws him in.
+
+The flight report explains 16 numbers for any stop. Wind, temperature, snow and
+cloud are NOAA forecasts. Present weight (1 kg) and one-second braking are guesses,
+and the page says so.
